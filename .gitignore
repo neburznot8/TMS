@@ -1,0 +1,6 @@
+# Archivos subidos por usuarios
+uploads/
+
+# Archivos temporales
+*.log
+*.tmp
