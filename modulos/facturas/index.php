@@ -96,7 +96,7 @@ verificarPermiso('facturas','ver');
                 <div class="form-grid-modal" style="margin-bottom:16px;">
                     <div class="form-group">
                         <label>Folio</label>
-                        <input type="text" id="fac-folio" name="folio" readonly style="font-family:monospace;font-size:15px;background:var(--surface);">
+                        <input type="text" id="fac-folio" name="folio" style="font-family:monospace;font-size:15px;" placeholder="FAC-00001" title="Se genera automáticamente, pero puedes cambiarlo">
                     </div>
 
                     <div class="form-group">

@@ -287,6 +287,11 @@ if ($M === 'POST' && ($A === 'save' || !$A)) {
         }
 
         $folioFinal = $folio ?: ($antes['folio'] ?? siguienteFolioFactura($conn));
+        if ($folioFinal !== ($antes['folio'] ?? '')) {
+            $dupCheck = mysqli_fetch_assoc(mysqli_query($conn,
+                "SELECT id FROM facturas WHERE folio='$folioFinal' AND activo=1 AND id != $id"));
+            if ($dupCheck) jsonResponse(false, "El folio «$folioFinal» ya está en uso por otra factura activa.");
+        }
 
         $sql = "UPDATE facturas SET
             folio='$folioFinal',
@@ -337,8 +342,12 @@ if ($M === 'POST' && ($A === 'save' || !$A)) {
         $foliosCreados = [];
 
         if ($modo_factura === 'individual_por_movimiento' || $tipo_factura === 'individual') {
-            $folioBase = siguienteFolioFactura($conn);
-            $contador  = numeroDesdeFolio($folioBase);
+            if ($folio && preg_match('/[0-9]/', $folio)) {
+                $num_folio = intval(preg_replace('/\D+/', '', $folio));
+                $contador  = $num_folio > 0 ? $num_folio : numeroDesdeFolio(siguienteFolioFactura($conn));
+            } else {
+                $contador = numeroDesdeFolio(siguienteFolioFactura($conn));
+            }
 
             foreach ($movimientos as $mid) {
                 $monto_ind = floatval($montos_movimiento[$mid] ?? 0);
@@ -348,6 +357,9 @@ if ($M === 'POST' && ($A === 'save' || !$A)) {
                 }
 
                 $folioNuevo = folioDesdeNumero($contador);
+                $dupInd = mysqli_fetch_assoc(mysqli_query($conn,
+                    "SELECT id FROM facturas WHERE folio='$folioNuevo' AND activo=1"));
+                if ($dupInd) throw new Exception("El folio «$folioNuevo» ya está en uso. Elige un número de inicio diferente.");
 
                 $sql = "INSERT INTO facturas
                     (folio, status, agente_id, tipo_factura, monto, fecha_emision, fecha_vence, fecha_pago, notas)
@@ -391,7 +403,10 @@ if ($M === 'POST' && ($A === 'save' || !$A)) {
             throw new Exception('Captura el monto total de la factura consolidada.');
         }
 
-        $folioNuevo = siguienteFolioFactura($conn);
+        $folioNuevo = ($folio && trim($folio) !== '') ? $folio : siguienteFolioFactura($conn);
+        $dupGrup = mysqli_fetch_assoc(mysqli_query($conn,
+            "SELECT id FROM facturas WHERE folio='$folioNuevo' AND activo=1"));
+        if ($dupGrup) throw new Exception("El folio «$folioNuevo» ya está en uso. Elige un número diferente.");
 
         $tipoGuardar = $tipo_factura === 'factoraje' ? 'factoraje' : 'grupal';
 

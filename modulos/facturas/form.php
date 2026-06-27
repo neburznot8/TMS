@@ -39,10 +39,13 @@ if ($edit) {
     while ($r = mysqli_fetch_assoc($rm)) $movs_asignados[] = $r['movimiento_id'];
 }
 
-// Autogenerar folio si es nuevo
+// Autogenerar folio si es nuevo (misma lógica que siguienteFolioFactura en api.php)
 if (!$edit && empty($data['folio'])) {
-    $last = mysqli_fetch_assoc(mysqli_query($conn,"SELECT COUNT(*) c FROM facturas"))['c'] ?? 0;
-    $data['folio'] = 'FAC-' . str_pad($last + 1, 5, '0', STR_PAD_LEFT);
+    $res_folio = mysqli_query($conn,
+        "SELECT MAX(CAST(SUBSTRING(folio, 5) AS UNSIGNED)) AS max_num
+         FROM facturas WHERE folio REGEXP '^FAC-[0-9]+'");
+    $num_folio = intval(mysqli_fetch_assoc($res_folio)['max_num'] ?? 0) + 1;
+    $data['folio'] = 'FAC-' . str_pad($num_folio, 5, '0', STR_PAD_LEFT);
 }
 
 // ─── PROCESAR POST ─────────────────────────────────────────
@@ -81,6 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = 'El folio es obligatorio.'; $tipo_msg = 'danger';
     } elseif (!$edit && $data['tipo_factura'] === 'factoraje' && empty($archivo_factoraje)) {
         $msg = 'Para factoraje debes subir el archivo de factura del agente.'; $tipo_msg = 'danger';
+    } elseif (mysqli_fetch_assoc(mysqli_query($conn,
+            "SELECT id FROM facturas WHERE folio='{$data['folio']}' AND activo=1" .
+            ($edit ? " AND id != $id" : "")))) {
+        $msg = "El folio «{$data['folio']}» ya está en uso por otra factura activa."; $tipo_msg = 'danger';
     } else {
         $ag  = $data['agente_id'] ?: 'NULL';
         $fe  = $data['fecha_emision'] ? "'{$data['fecha_emision']}'" : 'NULL';

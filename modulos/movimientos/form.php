@@ -212,4 +212,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 </form>
 
+<?php if ($edit):
+    $intercambios = mysqli_query($conn,
+        "SELECT * FROM movimientos_intercambios WHERE movimiento_id=$id AND activo=1 ORDER BY created_at DESC");
+    $n_int = mysqli_num_rows($intercambios);
+?>
+<div class="card" style="margin-top:20px;">
+    <div class="card-header" style="justify-content:space-between;align-items:center;">
+        <span class="card-title">Fotos de Campo (<?= $n_int ?>)</span>
+        <span style="font-size:11px;color:var(--text-muted);font-style:italic;">Subidas desde la app móvil — solo lectura</span>
+    </div>
+    <?php if ($n_int === 0): ?>
+    <div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13px;">
+        El operador no ha subido archivos de intercambio para este movimiento.
+    </div>
+    <?php else: ?>
+    <div style="padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+        <?php while ($arch = mysqli_fetch_assoc($intercambios)):
+            $ext    = strtolower(pathinfo($arch['nombre_archivo'] ?? '', PATHINFO_EXTENSION));
+            $es_img = in_array($ext, ['jpg','jpeg','png','webp','heic']);
+        ?>
+        <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+            <?php if ($es_img): ?>
+            <a href="<?= htmlspecialchars($arch['ruta']) ?>" target="_blank" rel="noopener">
+                <img src="<?= htmlspecialchars($arch['ruta']) ?>"
+                     style="width:100%;height:140px;object-fit:cover;display:block;"
+                     alt="Intercambio"
+                     onerror="this.style.display='none';this.nextSibling.style.display='flex'">
+                <div style="display:none;height:140px;align-items:center;justify-content:center;background:#f5f5f5;font-size:12px;color:var(--text-muted);">No disponible</div>
+            </a>
+            <?php else: ?>
+            <a href="<?= htmlspecialchars($arch['ruta']) ?>" target="_blank" rel="noopener"
+               style="display:flex;align-items:center;justify-content:center;height:100px;background:#fff8f8;text-decoration:none;">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </a>
+            <?php endif; ?>
+            <div style="padding:8px 10px;font-size:11px;border-top:1px solid var(--border);background:var(--surface);">
+                <div style="font-weight:600;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                     title="<?= htmlspecialchars($arch['nombre_orig'] ?? '') ?>">
+                    <?= htmlspecialchars($arch['notas'] ?: ($arch['nombre_orig'] ?: $arch['nombre_archivo'])) ?>
+                </div>
+                <div style="color:var(--text-muted);margin-top:3px;">
+                    <?= htmlspecialchars($arch['usuario_nombre'] ?? '—') ?><br>
+                    <?= date('d/m/Y H:i', strtotime($arch['created_at'])) ?>
+                </div>
+            </div>
+        </div>
+        <?php endwhile; ?>
+    </div>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <?php require_once __DIR__ . '/../../includes/layout_end.php'; ?>
